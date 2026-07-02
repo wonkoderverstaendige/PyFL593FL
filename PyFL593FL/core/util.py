@@ -19,7 +19,11 @@
 
 import time
 import array
-from constants import *
+import binascii
+try:
+    from .constants import *
+except ImportError:  # pragma: no cover - script execution fallback
+    from constants import *
 from collections import namedtuple
 import random
 
@@ -63,12 +67,12 @@ def encode_command(command):
 
 
 def decode_command(command):
-    print command
+    print(command)
     raise NotImplementedError
 
 
 def encode_response(response):
-    print response
+    print(response)
     raise NotImplementedError
 
 
@@ -79,7 +83,9 @@ def decode_response(response):
     op_code = OP_CODE_DICT_REV[response[3]]
     end_code = END_CODE_DICT[response[4]]
     data = response[5:]
-    response_string = ' '.join([channel, op_type, op_code, end_code, data.tostring().strip()])
+    data_bytes = data.tobytes() if hasattr(data, "tobytes") else bytes(data)
+    response_data = data_bytes.rstrip(b"\x00").decode("utf-8", errors="ignore")
+    response_string = ' '.join([channel, op_type, op_code, end_code, response_data])
     return response_string
 
 
@@ -100,7 +106,7 @@ def memoize_with_expiry(expiry_time=None, _cache=None, num_args=None):
 
             mem_args = args[:num_args]
             if kwargs:
-                key = mem_args, frozenset(kwargs.iteritems())
+                key = mem_args, frozenset(kwargs.items())
             else:
                 key = mem_args
             if key in cache:
@@ -161,13 +167,14 @@ if __name__ == "__main__":
     # TODO: Move into tests
     cmd = "STATUS READ MODEL"
     encoded_cmd = encode_command(cmd)
-    print cmd, ':'
-    print encoded_cmd, encoded_cmd.tostring().encode('hex')
-    print unpack_string(cmd)
+    print(cmd, ':')
+    encoded_hex = binascii.hexlify(encoded_cmd.tobytes()).decode("ascii")
+    print(encoded_cmd, encoded_hex)
+    print(unpack_string(cmd))
     try:
         unpack_string("STATUS READ")  # incomplete command
     except ValueError as error:
-        print error
+        print(error)
     else:
         raise AssertionError("Should have been illegal string!")
 
@@ -179,4 +186,4 @@ if __name__ == "__main__":
     cached = read(CMD_IMON)
     time.sleep(0.1)
     expired = read(CMD_IMON)  # should be different!
-    print "First: {}\nCached: {}\nExpired: {}".format(first, cached, expired)
+    print("First:\n{}\nCached: {}\nExpired: {}".format(first, cached, expired))

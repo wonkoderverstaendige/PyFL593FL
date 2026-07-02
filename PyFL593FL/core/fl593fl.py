@@ -10,11 +10,12 @@ FL593FL evaluation board USB interface class
 import sys
 import logging
 from collections import namedtuple
-import Devices
-from Channels import StatusChannel, LaserChannel
-
-if sys.hexversion > 0x03000000:
-    raise EnvironmentError('Python 3 not supported.')
+try:
+    from . import Devices
+    from .Channels import StatusChannel, LaserChannel
+except ImportError:  # pragma: no cover - script execution fallback
+    import Devices
+    from Channels import StatusChannel, LaserChannel
 
 
 class FL593FL(object):
@@ -82,8 +83,8 @@ if __name__ == '__main__':
 
     dev = FL593FL(device_class=Devices.Dummy if cli_args.DUMMY else Devices.USB)
     if dev is not None and dev.channels.status is not None:
-        print 'Device:', dev.channels.status.get_device_type()
-        print 'Model:', dev.channels.status.get_model()
-        print 'Firmware:', dev.channels.status.get_fw_version()
+        print('Device:', dev.channels.status.get_device_type())
+        print('Model:', dev.channels.status.get_model())
+        print('Firmware:', dev.channels.status.get_fw_version())
         dev.channels.status.show_alarms()
         dev.close()

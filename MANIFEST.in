@@ -1,0 +1,6 @@
+include README.md
+include LICENSE.txt
+recursive-include PyFL593FL/web/web_ui/templates *.html
+recursive-include PyFL593FL/web/web_ui/static *
+recursive-include PyFL593FL/web/web_repl/templates *.html
+recursive-include PyFL593FL/web/web_repl/static *

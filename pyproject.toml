@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "PyFL593FL"
+version = "0.1.0"
+description = "Python interface to the Team Wavelength FL593FL laser diode driver evaluation board"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [
+  { name = "Ronny Eichler", email = "ronny.eichler@gmail.com" }
+]
+keywords = ["hardware", "serial", "laser-diode", "driver", "usb"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Natural Language :: English",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Scientific/Engineering",
+  "Topic :: Scientific/Engineering :: Interface Engine/Protocol Translator",
+]
+dependencies = [
+  "pyserial>=3.5",
+  "pyusb>=1.2",
+  "tornado>=6.4",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.2",
+]
+qt = [
+  "PyQt4; python_version < '3.0'",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.2",
+]
+
+[project.scripts]
+fl593fl-cli = "PyFL593FL.minimal_cli:main"
+fl593fl-web-ui = "PyFL593FL.web_ui:main"
+fl593fl-web-repl = "PyFL593FL.web_repl:main"
+fl593fl-qt = "PyFL593FL.qt_ui:main"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["."]
+
+[tool.setuptools.package-data]
+"PyFL593FL.web.web_ui" = ["templates/*.html", "static/**/*"]
+"PyFL593FL.web.web_repl" = ["templates/*.html", "static/**/*"]
+
+[tool.uv]
+default-groups = ["dev"]

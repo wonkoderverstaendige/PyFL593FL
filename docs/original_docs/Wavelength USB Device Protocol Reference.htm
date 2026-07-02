@@ -1,0 +1,693 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html style="--wm-toolbar-height: 107px;"><head>
+<meta http-equiv="content-type" content="text/html; charset=windows-1252"><script src="Wavelength%20USB%20Device%20Protocol%20Reference_files/athena.js" type="text/javascript"></script>
+<script type="text/javascript">window.addEventListener('DOMContentLoaded',function(){var v=archive_analytics.values;v.service='wb';v.server_name='wwwb-app28.us.archive.org';v.server_ms=945;archive_analytics.send_pageview({});});</script>
+<script type="text/javascript" src="Wavelength%20USB%20Device%20Protocol%20Reference_files/bundle-playback.js" charset="utf-8"></script>
+<script type="text/javascript" src="Wavelength%20USB%20Device%20Protocol%20Reference_files/wombat.js" charset="utf-8"></script>
+<script>window.RufflePlayer=window.RufflePlayer||{};window.RufflePlayer.config={"autoplay":"on","unmuteOverlay":"hidden","showSwfDownload":true};</script>
+<script type="text/javascript" src="Wavelength%20USB%20Device%20Protocol%20Reference_files/ruffle.js"></script>
+<script type="text/javascript">
+    __wm.init("https://web.archive.org/web");
+  __wm.wombat("http://www.teamwavelength.com:80/permanent/usb/docs/api/weiprot.html","20151030022916","https://web.archive.org/","web","https://web-static.archive.org/_static/",
+	      "1446172156");
+</script>
+<link rel="stylesheet" type="text/css" href="Wavelength%20USB%20Device%20Protocol%20Reference_files/banner-styles.css">
+<link rel="stylesheet" type="text/css" href="Wavelength%20USB%20Device%20Protocol%20Reference_files/iconochive.css">
+<!-- End Wayback Rewrite JS Include -->
+
+    <title>Wavelength USB Device Protocol Reference</title>
+    <link rel="StyleSheet" type="text/css" href="Wavelength%20USB%20Device%20Protocol%20Reference_files/api.css">
+    <style type="text/css">
+	.field {
+		padding: 3px;
+		background-color: #dddddd;
+		font-size: 8pt;
+		text-align: center;
+	}
+    </style>
+</head>
+<body><!-- BEGIN WAYBACK TOOLBAR INSERT -->
+<script>__wm.rw(0);</script>
+<div id="wm-ipp-base" lang="en" style="display: block; direction: ltr; height: 107px;" toolbar-mode="auto">
+</div><div id="wm-ipp-print">The Wayback Machine - 
+https://web.archive.org/web/20151030022916/http://www.teamwavelength.com:80/permanent/usb/docs/api/weiprot.html</div>
+<script type="text/javascript">//<![CDATA[
+__wm.bt(775,27,25,2,"web","https://www.teamwavelength.com/permanent/usb/docs/api/weiprot.html","20151030022916",1996,"https://web-static.archive.org/_static/",["https://web-static.archive.org/_static/css/banner-styles.css?v=1utQkbB3","https://web-static.archive.org/_static/css/iconochive.css?v=3PDvdIFv"], false);
+  __wm.rw(1);
+//]]></script>
+<!-- END WAYBACK TOOLBAR INSERT -->
+ 
+
+<table width="700" border="0">
+<tbody><tr>
+    <td>
+    
+    <table class="header" cellspacing="0" cellpadding="5" width="700">
+    <tbody><tr>
+		<td class="hcell"><img width="275" height="60" src="Wavelength%20USB%20Device%20Protocol%20Reference_files/wei_logo.png" alt="Wavelength Electronics"></td>
+		<td id="idVersion" class="hcell" align="right">
+			<strong>Wavelength USB Device Protocol Reference</strong><br>
+			API Version 1.0<br>
+			Last Updated 2008-08-18
+			</td>
+	</tr>
+	</tbody></table>
+    
+    <h1>Wavelength USB Device Protocol</h1>
+    
+    <h3>Overview</h3>
+    
+    <p>The Wavelength USB Device Protocol is intended to be similar to other USB protocols, such as HID, in
+    that it provides a means for structured data transfers via USB between an application and a device.
+    However, it is more specific to a set of functionality than an HID class of device.  The protocol is flexible
+    enough to allow many types and combinations of products to be used quite easily and efficiently, while
+    imposing a minimal requirement on bus bandwidth.</p>
+    
+    <p>Communications occur by means of interrupt transfers of command and response packets.  A command packet
+    sends an instruction, context-specific data, and instructional mode data to a device.  The response packet
+    provides a means of acknowledging the receipt of a command packet, containing data requested by or applicable
+    to the command instruction sent to the device, along with an end code indicating the device's status or ability
+    to carry out the requested instruction.</p>
+    
+    <p>The USB product ID is a 16-bit value that is assigned by Wavelength Electronics.  This value
+    can be broken into two parts, the product class and the product number.  The product class is represented
+    by the most significant byte of the USB product ID, and indicates the type of device (whether it is
+    a temperature controller or laser driver), and whether it is a component,
+    evaluation board, module, instrument or other type of device.  The product number is represented by the least
+    significant byte of the USB product ID, and is assigned on a per-product basis.  Each individual product
+    is assigned a different product number by Wavelength Electronics.  The following table outlines the
+    product classes that are currently allocated by Wavelength:</p>
+
+	<table width="600" align="center" class="container">
+	<tbody><tr>
+		<th>Class&nbsp;Number</th>
+		<th>Description</th>
+	</tr>
+	
+	<tr valign="top">
+		<td class="cell">0x0000</td>
+		<td class="cell">Diagnostic and testing device class.  This class is intended to be used for
+			research and development of new products, and general experimentation.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">0x0100</td>
+		<td class="cell">Laser driver components.  These are OEM products intended to be designed into a
+			larger solution, and are either surface mounted or through-hole devices.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">0x0200</td>
+		<td class="cell">Thermoelectric controller components.  These are OEM products intended to be
+			designed into a larger solution, and are either surface mounted or through-hole devices.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">0x1000</td>
+		<td class="cell">Laser diode driver modules.  These are OEM products that are intended to be
+			designed into a larger solution, and can be either PCB mounted or chassis mounted.  These
+			devices are not line powered.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">0x1100</td>
+		<td class="cell">Thermoelectric controller modules.  These are OEM products that are intended to be
+			designed into a larger solution, and can be either PCB mounted or chassis mounted.  These
+			devices are not line powered.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">0x2000</td>
+		<td class="cell">Laser diode driver evaluation boards.  Evaluation boards are typically for components
+			or modules, and include supporting external circuitry and connectors required to quickly connect
+			and begin operating the product.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">0x2100</td>
+		<td class="cell">Thermoelectric controller evaluation boards.  Evaluation boards are typically for components
+			or modules, and include supporting external circuitry and connectors required to quickly connect
+			and begin operating the product.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">0x3000</td>
+		<td class="cell">Laser diode driver instruments.  These are completely self-contained, line-powered
+			instruments for controlling and analyzing laser diodes.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">0x3100</td>
+		<td class="cell">Thermoelectric controller instruments.  These are completely self-contained, line-powered
+			instruments for controlling and analyzing laser diodes.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">0x4000</td>
+		<td class="cell">Combination units.  This is a product that may contain, for example, both a laser driver
+			and a thermoelectric controller.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">0xF000</td>
+		<td class="cell">Test, burn-in and calibration fixtures.  These are typically reserved for in-house use
+			by Wavelength Electronics.</td>
+	</tr>
+	</tbody></table>
+	
+	<p>These class numbers are allocated and maintained by Wavelength Electronics.  Values for classes that
+	are not listed here are reserved for future use by Wavelength.</p>
+	
+	<a name="command"></a>
+	<h3>Command Packet</h3>
+	
+	<p>The command packet represents information sent by software running on the host computer to the device
+	to instruct it to perform some action.  This packet is transfered as binary data.  The following table 
+	illustrates the internal structure of a command packet as it is transmitted on the bus:</p>
+	
+	<table class="container" align="center">
+	<tbody><tr>
+		<td align="right">Field:</td>
+		<td class="field" align="center" colspan="2">DevType</td>
+		<td class="field" align="center" colspan="2">Channel</td>
+		<td class="field" align="center" colspan="2">OpType</td>
+		<td class="field" align="center" colspan="2">OpCode</td>
+		<td class="field" align="center" colspan="16">Data</td>
+	</tr>
+	<tr>
+		<td align="right">Offset:</td>
+		<td class="field">0</td>
+		<td class="field">1</td>
+		<td class="field">2</td>
+		<td class="field">3</td>
+		<td class="field">4</td>
+		<td class="field">5</td>
+		<td class="field">6</td>
+		<td class="field">7</td>
+		<td class="field">8</td>
+		<td class="field">9</td>
+		<td class="field">10</td>
+		<td class="field">11</td>
+		<td class="field">12</td>
+		<td class="field">13</td>
+		<td class="field">14</td>
+		<td class="field">15</td>
+		<td class="field">16</td>
+		<td class="field">17</td>
+		<td class="field">18</td>
+		<td class="field">19</td>
+		<td class="field">20</td>
+		<td class="field">21</td>
+		<td class="field">22</td>
+		<td class="field">23</td>
+	</tr>
+	</tbody></table>
+	
+	<p>The following table describes each field in more detail:</p>
+	
+	<table class="container" width="600" align="center">
+	<tbody><tr>
+		<th>Field</th>
+		<th>Byte&nbsp;Offset</th>
+		<th>Length</th>
+		<th>Description</th>
+	</tr>
+	
+	<tr valign="top">
+		<td class="cell">DevType</td>
+		<td class="cell" align="center">0</td>
+		<td class="cell" align="center">2</td>
+		<td class="cell">Indicates the type of device being addressed.  This field is primarily used
+			in combination units, such as one that may have a temperature controller and a laser driver
+			integrated into the same package.  Using the DevType field allows the application to target
+			a specific command to a particular element of a product.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">Channel</td>
+		<td class="cell" align="center">2</td>
+		<td class="cell" align="center">2</td>
+		<td class="cell">For multichannel devices, this indicates the channel number being operated on.
+			For example, a command to change the setpoint on a specific channel could be issued.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">OpType</td>
+		<td class="cell" align="center">4</td>
+		<td class="cell" align="center">2</td>
+		<td class="cell">Indicates the type of operation the device should perform.  Some commands, such
+			as the setpoint or limit command, can be either written to or read back by the host application.
+			The OpCode value is the same, indicating that the application is operating on a specific quantity
+			known to the device, and the OpType will indicate what action is being requested in regard to
+			the OpCode specified.  See more <a href="#optype">below</a> for a listing of possible values.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">OpCode</td>
+		<td class="cell" align="center">6</td>
+		<td class="cell" align="center">2</td>
+		<td class="cell">Indicates the quantity or function of interest.  Each quantity within the product,
+			such as setpoint, limit, monitors, etc, are assigned a numeric OpCode value.  There are a minimal
+			set of OpCodes that must be supported by all devices that utilize Wavelength's protocol, and there
+			is a set of values reserved for use with calibration of the unit.  Other values are free to be used
+			as command codes corresponding to a particular device or device class.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">Data</td>
+		<td class="cell" align="center">8</td>
+		<td class="cell" align="center">16</td>
+		<td class="cell">Contains data applicable to the context of the OpCode issued.  Numeric and string data
+			types are represented as strings in this field.  For example, if querying for the current monitor on
+			a laser diode driver, this value would contain the measured laser diode current in units of amps,
+			represented as a floating point number converted to a string.</td>
+	</tr>
+	</tbody></table>
+	
+	<a name="optype"></a>
+	<p>The OpType field can have one of the four following values:</p>
+	
+	<table class="container" width="600" align="center">
+	<tbody><tr>
+		<th>Mnemonic</th>
+		<th>Value</th>
+		<th>Description</th>
+	</tr>
+	
+	<tr valign="top">
+		<td class="cell">TypeRead</td>
+		<td class="cell" align="center">1</td>
+		<td class="cell">Indicates that the quantity specified in OpCode is to be read back by the host.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">TypeWrite</td>
+		<td class="cell" align="center">2</td>
+		<td class="cell">Indicates the value of the quantity specified in OpCode is to be written to by the host.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">TypeMin</td>
+		<td class="cell" align="center">3</td>
+		<td class="cell">Indicates that the minimum range value for the quantity specified in OpCode is to be
+			returned to the host.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">TypeMax</td>
+		<td class="cell" align="center">4</td>
+		<td class="cell">Indicates that the maximum range value for the quantity specified in OpCode is to be
+			returned to the host.</td>
+	</tr>
+	</tbody></table>
+	
+	<p>The TypeMin and TypeMax OpType values are used for detecting the capabilities of a device that is not
+	necessarily known to software.  These OpTypes instruct the device to return back to the host application
+	the acceptable values for a quantity specified in OpCode, allowing an existing application to work with similar
+	products as they are released in the future.</p>
+	
+	<a name="response"></a>
+	<h3>Response Packet</h3>
+	
+	<p>The response packet represents information read from a device to the host by the driver.  Its internal structure
+	is nearly identical to that of the command packet, with the exception of the addition of a 2-byte EndCode field.
+	The following table outlines this internal structure:</p>
+	
+	<table class="container" align="center">
+	<tbody><tr>
+		<td align="right">Field:</td>
+		<td class="field" align="center" colspan="2">DevType</td>
+		<td class="field" align="center" colspan="2">Channel</td>
+		<td class="field" align="center" colspan="2">OpType</td>
+		<td class="field" align="center" colspan="2">OpCode</td>
+		<td class="field" align="center" colspan="2">EndCode</td>
+		<td class="field" align="center" colspan="16">Data</td>
+	</tr>
+	<tr>
+		<td align="right">Offset:</td>
+		<td class="field">0</td>
+		<td class="field">1</td>
+		<td class="field">2</td>
+		<td class="field">3</td>
+		<td class="field">4</td>
+		<td class="field">5</td>
+		<td class="field">6</td>
+		<td class="field">7</td>
+		<td class="field">8</td>
+		<td class="field">9</td>
+		<td class="field">10</td>
+		<td class="field">11</td>
+		<td class="field">12</td>
+		<td class="field">13</td>
+		<td class="field">14</td>
+		<td class="field">15</td>
+		<td class="field">16</td>
+		<td class="field">17</td>
+		<td class="field">18</td>
+		<td class="field">19</td>
+		<td class="field">20</td>
+		<td class="field">21</td>
+		<td class="field">22</td>
+		<td class="field">23</td>
+		<td class="field">24</td>
+		<td class="field">25</td>
+	</tr>
+	</tbody></table>
+	
+	<p>The following table describes each field in more detail:</p>
+	
+	<table class="container" width="600" align="center">
+	<tbody><tr>
+		<th>Field</th>
+		<th>Byte&nbsp;Offset</th>
+		<th>Length</th>
+		<th>Description</th>
+	</tr>
+	
+	<tr valign="top">
+		<td class="cell">DevType</td>
+		<td class="cell" align="center">0</td>
+		<td class="cell" align="center">2</td>
+		<td class="cell">Indicates the type of device being addressed.  This field is primarily used
+			in combination units, such as one that may have a temperature controller and a laser driver
+			integrated into the same package.  Using the DevType field allows the application to target
+			a specific command to a particular element of a product.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">Channel</td>
+		<td class="cell" align="center">2</td>
+		<td class="cell" align="center">2</td>
+		<td class="cell">For multichannel devices, this indicates the channel number being operated on.
+			For example, a command to change the setpoint on a specific channel could be issued.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">OpType</td>
+		<td class="cell" align="center">4</td>
+		<td class="cell" align="center">2</td>
+		<td class="cell">Indicates the type of operation the device should perform.  Some commands, such
+			as the setpoint or limit command, can be either written to or read back by the host application.
+			The OpCode value is the same, indicating that the application is operating on a specific quantity
+			known to the device, and the OpType will indicate what action is being requested in regard to
+			the OpCode specified.  See more <a href="#optype">below</a> for a listing of possible values.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">OpCode</td>
+		<td class="cell" align="center">6</td>
+		<td class="cell" align="center">2</td>
+		<td class="cell">Indicates the quantity or function of interest.  Each quantity within the product,
+			such as setpoint, limit, monitors, etc, are assigned a numeric OpCode value.  There are a minimal
+			set of OpCodes that must be supported by all devices that utilize Wavelength's protocol, and there
+			is a set of values reserved for use with calibration of the unit.  Other values are free to be used
+			as command codes corresponding to a particular device or device class.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">EndCode</td>
+		<td class="cell" align="center">8</td>
+		<td class="cell" align="center">2</td>
+		<td class="cell">The end code represents the device's response as to it's status in carrying out the
+			operation requested in the previous command packet.  This code will indicate whether the request
+			was completed successfully, or will indicate the nature of the failure to do so.  See the
+			<a name="endcode">end code listing</a> table below for a more detailed list of the generic end
+			code values.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">Data</td>
+		<td class="cell" align="center">8</td>
+		<td class="cell" align="center">16</td>
+		<td class="cell">Contains data applicable to the context of the OpCode issued.  Numeric and string data
+			types are represented as strings in this field.  For example, if querying for the current monitor on
+			a laser diode driver, this value would contain the measured laser diode current in units of amps,
+			represented as a floating point number converted to a string.</td>
+	</tr>
+	</tbody></table>
+	
+	<a name="endcode"></a>
+	<p>The following table outlines the generic end codes that can possibly be returned from any device supporting
+	the Wavelength USB Device Protocol:</p>
+	
+	<table class="container" width="600" align="center">
+	<tbody><tr>
+		<th>Mnemonic</th>
+		<th>Value</th>
+		<th>Description</th>
+	</tr>
+	
+	<tr valign="top">
+		<td class="cell">ERR_OK</td>
+		<td class="cell" align="center">0</td>
+		<td class="cell">No error code.  The requested operation was completed successfully.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">ERR_DEVTYPE</td>
+		<td class="cell" align="center">1</td>
+		<td class="cell">The device type specified in the DevType field of the command packet does not correspond
+			with the device type for the device.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">ERR_CHANNEL</td>
+		<td class="cell" align="center">2</td>
+		<td class="cell">The channel number specified is out of range for the device.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">ERR_OPTYPE</td>
+		<td class="cell" align="center">3</td>
+		<td class="cell">The OpType field of the command packet contains an invalid value or a value not supported
+			by the specified OpCode.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">ERR_NOTIMPL</td>
+		<td class="cell" align="center">4</td>
+		<td class="cell">The specified OpCode is not implemented in this device.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">ERR_PENDING</td>
+		<td class="cell" align="center">5</td>
+		<td class="cell">This code acts as an acknowledgement that for the host that the command packet was received,
+			however the device has not yet completed the operation.  The contents of the data field should be ignored.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">ERR_BUSY</td>
+		<td class="cell" align="center">6</td>
+		<td class="cell">The device is currently busy servicing a previous request and has not performed the requested
+			operation.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">ERR_DATA</td>
+		<td class="cell" align="center">7</td>
+		<td class="cell">The contents of the data field are invalid for the specified OpCode.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">ERR_SAFETY</td>
+		<td class="cell" align="center">8</td>
+		<td class="cell">The requested operation would exceed safety specifications for the current configuration
+			or the device.  The requested operation was not performed.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">ERR_CALMODE</td>
+		<td class="cell" align="center">9</td>
+		<td class="cell">The requested operation is only available when in calibration mode, and the device is currently
+			in user mode.  A PASSWD command must be specified with the correct password in the data field to gain access
+			to the requested function.</td>
+	</tr>
+	</tbody></table>
+	
+	<p>When a response packet is returned to the host, most of the fields will contain the values specified in the
+	respective response packet.  This allows the host application to determine exactly which operation was completed.
+	This is useful in applications where there is a delay between sending the command packet and retrieving the response
+	packet.  For command packets where OpType is set to TypeWrite, the data field of the response packet will contain
+	the current value of the specified quantity after applying the value specified by the command.  For OpType of TypeRead,
+	the value of the data field is the current value known to the device for the specified quantity.</p>
+	
+	<a name="opcodes"></a>
+	<h3>OpCode Values</h3>
+	
+	<p>As mentioned previously, there is a basic set of OpCodes that must be supported by all devices utilizing
+	this protocol.  These OpCodes are used to determine the product ID of the device, serial number, model number,
+	and other information identifying the device.  The following table outlines these OpCodes:</p>
+	
+	<table class="container" width="600" align="center">
+	<tbody><tr>
+		<th>Mnemonic</th>
+		<th>Value</th>
+		<th>OpTypes</th>
+		<th>Description</th>
+	</tr>
+	
+	<tr valign="top">
+		<td class="cell">MODEL</td>
+		<td class="cell">0x00</td>
+		<td class="cell">TypeRead</td>
+		<td class="cell">Queries the devices for its model number string.  This value is hard
+			coded into the firmware of the device.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">SERIAL</td>
+		<td class="cell">0x01</td>
+		<td class="cell">TypeRead<br>TypeWrite<sup>1</sup></td>
+		<td class="cell">Queries the device for or sets the devices serial number string.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">FWVER</td>
+		<td class="cell">0x02</td>
+		<td class="cell">TypeRead</td>
+		<td class="cell">Queries the device for its firmware version.  This value is hard coded
+			into the firmware of the device.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">DEVTYPE</td>
+		<td class="cell">0x03</td>
+		<td class="cell">TypeRead</td>
+		<td class="cell">Queries the device for its device type code.  This is the same value as
+			its USB product ID.  This value is hard coded into the firmware of the device.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">CHANCT</td>
+		<td class="cell">0x04</td>
+		<td class="cell">TypeRead</td>
+		<td class="cell">Queries the device for the number of channels the device supports.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">IDENTIFY</td>
+		<td class="cell">0x05</td>
+		<td class="cell">TypeRead<br>TypeWrite</td>
+		<td class="cell">This OpCode provides a means of physical identification of a device.  The intention behind
+			this OpCode is that an application can send a command packet with this OpCode, and the OpType of TypeWrite,
+			and if the data field numerically evaluates to a nonzero value, the device will perform some visual or
+			audible action that allows a specific device to be physically identified by the user.  Issuing the same command with
+			a data field that evaluates to zero causes it to stop identifying itself.  Reading this value in will indicate
+			whether the device is currently identifying itself or not.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">SAVE<sup>2</sup></td>
+		<td class="cell">0x0C</td>
+		<td class="cell">TypeWrite</td>
+		<td class="cell">Causes the current configuration to be saved to nonvolatile memory on board the target device.
+			This includes setpoint configurations, limit configurations, gain configurations (as applicable), output
+			enabled states, startup behavior, etc.  When the device is powered up, this information will automatically
+			be reloaded from nonvolatile memory and, depending on the startup behavior, can be configured to automatically
+			resume operation even if not attached to a host computer.  See the data sheet for specific products to see
+			more details on the startup behavior for each product, and how to implement such behavior.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">RECALL</td>
+		<td class="cell">0x0D</td>
+		<td class="cell">TypeWrite</td>
+		<td class="cell">Causes the device to reload its default configuration from nonvolatile memory.  For devices that
+			do not have nonvolatile memory, this causes the device to reload factory defaults.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">PASSWD</td>
+		<td class="cell">0x0E</td>
+		<td class="cell">TypeRead<br>TypeWrite</td>
+		<td class="cell">Allows an application to change from operating mode to calibration mode.  The data field for this
+			OpCode must contain the password provided by the user to enter calibration mode.  The device will verify that
+			the password is correct, indicating the result of this comparison in the end code of the response packet.  If
+			the end code is ERR_OK, then the password was valid and the device is now in calibration mode.  If the end code
+			is ERR_CALMODE, the password is not valid and the device remains in user mode.  Use the TypeWrite OpType value
+			for sending the password.  Use the TypeRead to retrieve the current mode the device is operating in.  If the
+			end code field contains ERR_OK then the device is in user mode.  If the end code contains ERR_CALMODE then
+			the device is in calibration mode.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">REVERT</td>
+		<td class="cell">0x0F</td>
+		<td class="cell">TypeWrite</td>
+		<td class="cell">Causes the device to revert to user mode from calibration mode.  To re-enter calibration mode,
+			the PASSWD OpCode must be issued to the device again.</td>
+	</tr>
+	</tbody></table>
+	
+	<p>Notes:</p>
+	<ol>
+		<li>TypeWrite OpType value is only valid when the device is in calibration mode.
+		</li><li>Devices that do not contain nonvolatile memory must still acknowledge the SAVE request successfully,
+		    as the SAVE command falls within the range of codes (0x00-0x0F) that must be supported by all devices.
+	</li></ol>
+	
+	<h3>Data Field Formatting</h3>
+	
+	<p>The data field for any given command or response packet is a 16-byte buffer that can be applied as needed by any
+	function provided by a particular device.  The data field should be used to transfer data by means that are platform
+	independent to avoid the need to manage byte-ordering within the data field.  There are four primary types of data
+	that can be transferred in the data field: string, numeric, boolean and bitmapped.</p>
+	
+	<p>String data allows for the transfer of data that contains characters that cannot be interpreted or represented
+	as numeric data.  This includes the characters A-Z, a-z, punctuation marks and whitespace.	String data is
+	used to represent the model number, serial number and possibly the firmware version.  All data in a string data field
+	are left-aligned, and unused bytes in the data field must be padded with NULL characters (ASCII 0).</p>
+	
+	<p>Numeric data is any data that can be evaluated as or converted to numeric form.  This includes all real numbers.
+	Any measured quantities, such as current monitors, temperature monitors and power monitors all will return unitless
+	values in the data field, however this value will be scaled to units of the quantity measured.  For example, if a laser
+	driver's current monitor is set to 100mA, the data field when requesting the current monitor value will be represented
+	in units of amperes.  Similarly, photodiode current will be represented in amps for laser drivers.  Temperature
+	controllers will have the option of representing temperatures in either volts or degrees Celsius, since converting
+	the measured feedback in volts to degrees Celsius cannot be done without additional information about the temperature
+	sensor that the user may not possess or may not be readily available.</p>
+	
+	<p>Boolean data represents a single boolean term.  The data field will use left-aligned data within the data field,
+	and only the left-most character will contain data.  The remaining characters may contain additional information,
+	however it will be ignored.  See the data sheet for specific USB based products to see which commands utilize boolean
+	data.  With a boolean term, a value of zero indicates a logical false, and a nonzero value indicates true.</p>
+	
+	<p>The final data format is the bitmapped format.  The bitmapped type is similar to boolean, except that it utilizes
+	all 16 of the data field characters instead of just the first (position 0).  Just as with the boolean type, each
+	character within the bitmap field is represented either as a '0' (ASCII 48) or any other numerical character, including
+	'1' (ASCII 49) through '9' (ASCII 57).	This is useful for commands such as the ALARM command, where multiple boolean
+	values such as output state, enabled state, interlock state and limit flags are transferred at one time.  A value
+	of '0' in any given character indicates a logical false, and any other numeric value from '1' to '9' (inclusive) are
+	considered to be a logical true.  Any other character is considered illegal, and command packets containing any
+	other characters will return a response packet with an end code of ERR_DATA.  This allows up to 16 boolean quantities
+	to be transferred in a bitmapped data transfer.</p>
+	
+	<p>The alignment for bitmapped data, and the labeling of bits, is outlined in the following table:</p>
+	
+	<table class="container" align="center">
+	<tbody><tr>
+		<td align="right">Field:</td>
+		<td class="cell" align="center" colspan="16">DATA FIELD</td>
+	</tr>
+	<tr>
+		<td align="right">Character:</td>
+		<td class="cell">0</td>
+		<td class="cell">1</td>
+		<td class="cell">2</td>
+		<td class="cell">3</td>
+		<td class="cell">4</td>
+		<td class="cell">5</td>
+		<td class="cell">6</td>
+		<td class="cell">7</td>
+		<td class="cell">8</td>
+		<td class="cell">9</td>
+		<td class="cell">10</td>
+		<td class="cell">11</td>
+		<td class="cell">12</td>
+		<td class="cell">13</td>
+		<td class="cell">14</td>
+		<td class="cell">15</td>
+	</tr>
+	</tbody></table>
+	
+	<h3>Related Information</h3>
+	
+	<ul>
+		<li><a href="https://web.archive.org/web/20151030022916/https://www.teamwavelength.com/permanent/usb/docs/api/index.html">Wavelength Device Reference</a>
+		</li><li><a href="https://web.archive.org/web/20151030022916/https://www.teamwavelength.com/permanent/usb/docs/api/driver.html">Wavelength Device Driver Reference</a>
+	</li></ul>
+
+    <br>
+    <hr size="1" width="700" color="#00aa00">
+    <div align="center"><span class="hcell">Visit our <a href="https://web.archive.org/web/20151030022916/http://www.teamwavelength.com/">website</a>
+		for updates and more information</span></div>
+		
+    </td>
+</tr>
+</tbody></table>
+
+
+
+</body></html>
+<!--
+     FILE ARCHIVED ON 02:29:16 Oct 30, 2015 AND RETRIEVED FROM THE
+     INTERNET ARCHIVE ON 19:27:07 Jun 29, 2026.
+     JAVASCRIPT APPENDED BY WAYBACK MACHINE, COPYRIGHT INTERNET ARCHIVE.
+
+     ALL OTHER CONTENT MAY ALSO BE PROTECTED BY COPYRIGHT (17 U.S.C.
+     SECTION 108(a)(3)).
+-->
+<!--
+playback timings (ms):
+  captures_list: 0.962
+  exclusion.robots: 0.101
+  exclusion.robots.policy: 0.084
+  esindex: 0.016
+  cdx.remote: 24.057
+  LoadShardBlock: 329.443 (3)
+  PetaboxLoader3.resolve: 454.817 (3)
+  PetaboxLoader3.datanode: 244.28 (4)
+  load_resource: 519.187
+  nav: 0.295 (6)
+-->

@@ -3,18 +3,28 @@
 """
 
 import logging
+import os
+import os.path
 import tornado.escape
 import tornado.ioloop
 import tornado.options
 import tornado.web
 import tornado.websocket
-import json
-import os.path
+try:
+    from ..service import process_ws_message
+except ImportError:  # pragma: no cover - script execution fallback
+    from web.service import process_ws_message
 
 from tornado.options import define, options
 
-define("port", default=8889, help="run on the given port", type=int)
-define("debug", default=False, help="run in debug mode")
+try:
+    define("port", default=8889, help="run on the given port", type=int)
+except Exception:
+    pass
+try:
+    define("debug", default=False, help="run in debug mode")
+except Exception:
+    pass
 
 
 class Application(tornado.web.Application):
@@ -24,7 +34,7 @@ class Application(tornado.web.Application):
             (r"/chatsocket", ChatSocketHandler),
         ]
         settings = dict(
-            cookie_secret="MYVERYOWNCOOKIESECRET",  # TODO Read from file
+            cookie_secret=os.environ.get("FL593FL_COOKIE_SECRET", "dev-only-insecure-secret"),
             template_path=os.path.join(os.path.dirname(__file__), "templates"),
             static_path=os.path.join(os.path.dirname(__file__), "static"),
             xsrf_cookies=True,
@@ -70,29 +80,24 @@ class ChatSocketHandler(tornado.websocket.WebSocketHandler):
         for waiter in cls.waiters:
             try:
                 waiter.write_message(item)
-            except:
+            except Exception:
                 logging.error("Error sending message", exc_info=True)
 
     def on_message(self, message):
         logging.debug("Got message {}".format(message))
         assert self.device is not None
 
-        packet = self.device.transceive(self.decode_message(message), unpack=True)
-        logging.debug("Got {}".format(repr(packet)))
-        response = json.dumps({"response": packet._asdict()})
+        response = process_ws_message(self.device, message, logger=logging.getLogger(__name__))
+
         ChatSocketHandler.update_cache(response)
         ChatSocketHandler.send_updates(response)
 
-    @staticmethod
-    def decode_message(json_string):
-        return tornado.escape.json_decode(json_string)["command"]
 
-
-def main(device=None):
+def main(device=None, port=None):
     app = Application()
-    app.listen(options.port)
+    app.listen(port if port is not None else options.port)
     ChatSocketHandler.device = device
-    tornado.ioloop.IOLoop.instance().start()
+    tornado.ioloop.IOLoop.current().start()
 
 
 if __name__ == "__main__":

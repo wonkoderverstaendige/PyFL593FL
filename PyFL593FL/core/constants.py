@@ -61,7 +61,7 @@ CHANNEL_DICT = {
     'LD1': CHAN_LD1,
     'LD2': CHAN_LD2,
 }
-CHANNEL_DICT_REV = {v: k for k, v in CHANNEL_DICT.iteritems()}
+CHANNEL_DICT_REV = {v: k for k, v in CHANNEL_DICT.items()}
 
 # OpTypes
 TYPE_READ = 0x01  # return OpCode quantity to host
@@ -74,7 +74,7 @@ OP_TYPE_DICT = {
     "MIN": TYPE_MIN,
     "MAX": TYPE_MAX,
 }
-OP_TYPE_DICT_REV = {v: k for k, v in OP_TYPE_DICT.iteritems()}
+OP_TYPE_DICT_REV = {v: k for k, v in OP_TYPE_DICT.items()}
 
 # General OpCodes
 # r = read, w = write
@@ -156,7 +156,7 @@ EXPIRY_DICT = {
     CMD_RPD: EXPIRY_SLOW,
     CMD_CAL_ISCALE: EXPIRY_SLOW,
 }
-OP_CODE_DICT_REV = {v: k for k, v in OP_CODE_DICT.iteritems()}
+OP_CODE_DICT_REV = {v: k for k, v in OP_CODE_DICT.items()}
 
 # ALARM FLAGS
 NUM_ALARMS = 10
@@ -182,7 +182,7 @@ ALARM_FLAG_DICT = {
     'WRITE':  ALARM_WRITE,  # write to non-volatile memory in progress following SAVE
     'CALMODE': ALARM_CALMODE,  # 1: device is in calibration mode, entered with PASSWD and left with REVERT
     }
-ALARM_FLAG_DICT_REV = {v: k for k, v in ALARM_FLAG_DICT.iteritems()}
+ALARM_FLAG_DICT_REV = {v: k for k, v in ALARM_FLAG_DICT.items()}
 
 # FLAGS (instead of taking non-zero values as true, uses literal ASCII characters)
 # I assume all input gets fed through atoi, sscan or similar?
@@ -212,7 +212,7 @@ END_CODE_DICT = {
     ERR_SAFETY: "SAFETY",
     ERR_CALMODE: "CALMODE"
 }
-END_CODE_DICT_REV = {v: k for k, v in END_CODE_DICT.iteritems()}
+END_CODE_DICT_REV = {v: k for k, v in END_CODE_DICT.items()}
 END_CODE_DESC_DICT = {
     ERR_OK: "No Error",
     ERR_DEVTYPE: "Incorrect device type",

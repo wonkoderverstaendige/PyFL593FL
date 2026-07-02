@@ -1,0 +1,2 @@
+- Web UI polish pass: reintroduce prominent setpoint/limit slider controls and monitor bars for IMON/PMON;
+	keep numeric text readouts as secondary indicators.

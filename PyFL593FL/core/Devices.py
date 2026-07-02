@@ -12,8 +12,12 @@ Dummy: Virtual device for debugging. Returns semi-random values
 """
 
 import logging
-from constants import *
-import util
+try:
+    from .constants import *
+    from . import util
+except ImportError:  # pragma: no cover - script execution fallback
+    from constants import *
+    import util
 try:
     import usb
 except ImportError:
@@ -168,7 +172,7 @@ class Dummy(Device):
 
     Emulates the functionality of a USB or Network attached device.
     """
-    def __init__(self):
+    def __init__(self, config=1):
         super(Dummy, self).__init__()
 
     def transceive(self, command, unpack=False):
@@ -185,5 +189,5 @@ class Socket(Device):
         if zmq is None:
             raise ImportError('ZMQ not found.')
 
-        print socket_location
+        print(socket_location)
 

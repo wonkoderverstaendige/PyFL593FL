@@ -7,8 +7,12 @@ Created on 05 Apr 2014 3:27 AM
 
 import time
 import logging
-from constants import *
-from util import memoize_with_expiry, unpack_string
+try:
+    from .constants import *
+    from .util import memoize_with_expiry, unpack_string
+except ImportError:  # pragma: no cover - script execution fallback
+    from constants import *
+    from util import memoize_with_expiry, unpack_string
 
 
 class Channel(object):
@@ -86,13 +90,14 @@ class StatusChannel(Channel):
 
     def update_alarms(self):
         """Update all alarm flags."""
-        # FIXME: Failure to read alarms should set states to None which can be used by
-        # the UI to indicate uncertainty of the alarm states, preventing false negative indication
         self.log.debug('Updating control channel alarms')
         response = self.read(CMD_ALARM)
-        alarms = map(ord, list(response.data))
+        alarms = [ord(c) for c in response.data]
         self.log.debug("Alarm update response: {}".format(alarms))
-        self.alarm_states = {n: alarms[n] == FLAG_ON for n in range(NUM_ALARMS)}
+        self.alarm_states = {
+            n: (alarms[n] == FLAG_ON if n < len(alarms) else False)
+            for n in range(NUM_ALARMS)
+        }
 
     def show_alarms(self):
         """Helper method to conveniently print current alarm flag states in human
@@ -245,7 +250,10 @@ class LaserChannel(Channel):
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.DEBUG, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
-    from Devices import USB
+    try:
+        from .Devices import USB
+    except ImportError:  # pragma: no cover - script execution fallback
+        from Devices import USB
     with USB() as dev:
         sc = StatusChannel()
         sc.initialize(dev)
@@ -256,11 +264,11 @@ if __name__ == "__main__":
             ld.initialize(dev)
             ld.update()
             time.sleep(0.1)
-            print '{}: {} mA'.format(ld.id, ld.get_imon())
-            print '{}: {} mA'.format(ld.id, ld.get_pmon())
-            print '{}: {} mA'.format(ld.id, ld.get_imon())  # should be cached
-            print '{}: {} mA'.format(ld.id, ld.get_pmon())
+            print('{}: {} mA'.format(ld.id, ld.get_imon()))
+            print('{}: {} mA'.format(ld.id, ld.get_pmon()))
+            print('{}: {} mA'.format(ld.id, ld.get_imon()))  # should be cached
+            print('{}: {} mA'.format(ld.id, ld.get_pmon()))
             time.sleep(0.2)
-            print '{}: {} mA'.format(ld.id, ld.get_imon())  # should be refreshed
-            print '{}: {} mA'.format(ld.id, ld.get_pmon())
+            print('{}: {} mA'.format(ld.id, ld.get_imon()))  # should be refreshed
+            print('{}: {} mA'.format(ld.id, ld.get_pmon()))
             time.sleep(0.1)

@@ -1,0 +1,490 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html style="--wm-toolbar-height: 107px;"><head>
+<meta http-equiv="content-type" content="text/html; charset=windows-1252"><script src="Wavelength%20USB%20Device%20Driver%20Reference_files/athena.js" type="text/javascript"></script>
+<script type="text/javascript">window.addEventListener('DOMContentLoaded',function(){var v=archive_analytics.values;v.service='wb';v.server_name='wwwb-app28.us.archive.org';v.server_ms=416;archive_analytics.send_pageview({});});</script>
+<script type="text/javascript" src="Wavelength%20USB%20Device%20Driver%20Reference_files/bundle-playback.js" charset="utf-8"></script>
+<script type="text/javascript" src="Wavelength%20USB%20Device%20Driver%20Reference_files/wombat.js" charset="utf-8"></script>
+<script>window.RufflePlayer=window.RufflePlayer||{};window.RufflePlayer.config={"autoplay":"on","unmuteOverlay":"hidden","showSwfDownload":true};</script>
+<script type="text/javascript" src="Wavelength%20USB%20Device%20Driver%20Reference_files/ruffle.js"></script>
+<script type="text/javascript">
+    __wm.init("https://web.archive.org/web");
+  __wm.wombat("http://www.teamwavelength.com:80/permanent/usb/docs/api/driver.html","20151128163856","https://web.archive.org/","web","https://web-static.archive.org/_static/",
+	      "1448728736");
+</script>
+<link rel="stylesheet" type="text/css" href="Wavelength%20USB%20Device%20Driver%20Reference_files/banner-styles.css">
+<link rel="stylesheet" type="text/css" href="Wavelength%20USB%20Device%20Driver%20Reference_files/iconochive.css">
+<!-- End Wayback Rewrite JS Include -->
+
+    <title>Wavelength USB Device Driver Reference</title>
+    <link rel="StyleSheet" type="text/css" href="Wavelength%20USB%20Device%20Driver%20Reference_files/api.css">
+</head>
+<body><!-- BEGIN WAYBACK TOOLBAR INSERT -->
+<script>__wm.rw(0);</script>
+<div id="wm-ipp-base" lang="en" style="display: block; direction: ltr; height: 107px;" toolbar-mode="auto">
+</div><div id="wm-ipp-print">The Wayback Machine - 
+https://web.archive.org/web/20151128163856/http://www.teamwavelength.com:80/permanent/usb/docs/api/driver.html</div>
+<script type="text/javascript">//<![CDATA[
+__wm.bt(775,27,25,2,"web","http://www.teamwavelength.com/permanent/usb/docs/api/driver.html","20151128163856",1996,"https://web-static.archive.org/_static/",["https://web-static.archive.org/_static/css/banner-styles.css?v=1utQkbB3","https://web-static.archive.org/_static/css/iconochive.css?v=3PDvdIFv"], false);
+  __wm.rw(1);
+//]]></script>
+<!-- END WAYBACK TOOLBAR INSERT -->
+ 
+
+<table width="700" border="0">
+<tbody><tr>
+    <td>
+    
+    <table class="header" cellspacing="0" cellpadding="5" width="700">
+    <tbody><tr>
+		<td class="hcell"><img width="275" height="60" src="Wavelength%20USB%20Device%20Driver%20Reference_files/wei_logo.png" alt="Wavelength Electronics"></td>
+		<td class="hcell" align="right">
+			<strong>Wavelength USB Device Reference</strong><br>
+			API Version 1.0<br>
+			Driver Version 2.1.0.1<br>
+			Last Updated 2008-08-11
+			</td>
+	</tr>
+	</tbody></table>
+    
+    <h1>Wavelength USB Device Driver</h1>
+
+	<p>Devices that utilize Wavelength's device protocol utilize the device driver WEIUSB.SYS.  This kernel mode
+	device driver is compatible with Windows 2000 and Windows XP.  Previous versions of Windows are not supported
+	with Wavelength's USB devices.  Minimal testing of the WEIUSB device driver on Windows Vista has
+	been performed by Wavelength to date.  Initial results are encouraging; both Win32 and .NET applications are
+	able to access devices using the WEIUSB device driver, however the device driver is not compliant with the new
+	KMDF (Kernel Mode Driver Framework) specification published by Microsoft for Windows Vista.  The KMDF is the
+	next generation of driver framework, set to replace the Win32 Windows Driver Model (WDM).  The WEIUSB device
+	driver is a WDM-compliant device driver.</p>
+	
+	<p>The WEIUSB device driver encapsulates the basic functionality of translating packets
+	from a user mode application into a byte stream that is transmitted using USB interrupt transfers to the target
+	device.</p>
+	
+	<p>Devices that implement Wavelength's USB Protocol must support three endpoints.  The control endpoint, endpoint
+	0, must always be supported by all devices.  In addition to the control endpoint, endpoint 1 must be configured
+	in the device to support interrupt OUT transfers, and endpoint 2 must be configured to support interrupt IN
+	transfers.  The control endpoint is used only by the device driver and Windows during enumeration of the device.
+	Once the device has enumerated, the device driver performs all device IO operations using the interrupt endpoints.
+	For each command packet submitted to the device driver, the device driver transmits an interrupt OUT transfer
+	to the device.  Every time a user mode application requests the corresponding response packet, the device driver
+	initiates an interrupt IN transfer, reading data from the device, and populates the buffer specified in the
+	application's read call to the driver with the data received from the device.</p>
+	
+	<h3>Applicable Native APIs</h3>
+	
+	<p>Using the Win32® API, the following functions are required if reading from or writing to devices:</p>
+	
+	<table class="container" width="600" align="center">
+	<tbody><tr>
+		<th>API</th>
+		<th>Purpose</th>
+	</tr>
+	<tr valign="top">
+		<td class="cell"><a href="https://web.archive.org/web/20151128163856/http://msdn.microsoft.com/library/default.asp?url=/library/en-us/fileio/fs/createfile.asp">CreateFile</a></td>
+		<td class="cell">Opens a device.  By specifying a value of OPEN_EXISTING for the <i>dwCreationDisposition</i>
+			argument, the IO managed is instructed only to attempt to open an existing device.  The
+			<a href="https://web.archive.org/web/20151128163856/http://msdn.microsoft.com/library/default.asp?url=/library/en-us/fileio/fs/createfile.asp">OpenFile</a>
+			API can also be used for this purpose, however Microsoft encourages the use of CreateFile instead of
+			OpenFile.  The return value from this API call is a handle used in calls to other APIs for reading
+			and writing a device.  Note that the FILE_FLAG_OVERLAPPED attribute should not be used, as this device
+			driver does not currently support asynchronous IO.  Specifying this flag will have no effect; all IO
+			operations will still occur synchronously.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell"><a href="https://web.archive.org/web/20151128163856/http://msdn.microsoft.com/library/default.asp?url=/library/en-us/sysinfo/base/closehandle.asp">CloseHandle</a></td>
+		<td class="cell">Closes a device.  Once this is called, the handle value obtained in the CreateFile call
+			should be considered invalid and not used.  For further IO operations, a new call to CreateFile must
+			be made to obtain a new device handle.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell"><a href="https://web.archive.org/web/20151128163856/http://msdn.microsoft.com/library/default.asp?url=/library/en-us/fileio/fs/readfile.asp">ReadFile</a></td>
+		<td class="cell">Reads a response packet from a device.  The <i>lpBuffer</i> argument for the ReadFile call
+			should point to a _WEI_RESPONSE_PACKET structure, as defined below.  The value of <i>nNumberOfBytesToRead</i>
+			should be the result of sizeof(struct _WEI_RESPONSE_PACKET), or 40.  If the <i>nNumberOfBytesToRead</i>
+			argument is not 40, the driver will fail the request with the status ERROR_INVALID_DATA.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell"><a href="https://web.archive.org/web/20151128163856/http://msdn.microsoft.com/library/default.asp?url=/library/en-us/fileio/fs/writefile.asp">WriteFile</a></td>
+		<td class="cell">Writes a command packet to a device.  The <i>lpBuffer</i> argument for the WriteFile call
+			should point to a _WEI_COMMAND_PACKET structure, as defined below.  The value of <i>nNumberOfBytesToWrite</i>
+			should be the result of sizeof(struct _WEI_COMMAND_PACKET), or 36.  If the <i>nNumberOfBytesToWrite</i>
+			argument is not 36, the driver will fail the request with the status ERROR_INVALID_DATA.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell"><a href="https://web.archive.org/web/20151128163856/http://msdn.microsoft.com/library/default.asp?url=/library/en-us/debug/base/getlasterror.asp">GetLastError</a></td>
+		<td class="cell">Retrieves the HRESULT from the last called API.  This is useful for determining the
+			context of an error from any of the Win32® APIs.</td>
+	</tr>
+	</tbody></table>
+		
+	<p>The error codes that can be returned from a call to either ReadFile or WriteFile are
+	outlined in the following table:</p>
+	
+	<a name="errors"></a>
+    <table class="container" width="600" align="center">
+    <tbody><tr>
+		<th>Error</th>
+		<th>Value</th>
+		<th>Description</th>
+	</tr>
+	
+	<tr valign="top">
+		<td class="cell">ERROR_SUCCESS</td>
+		<td class="cell">0x00000000</td>
+		<td class="cell">No error.  The previous IO operation completed successfully.</td>
+	</tr>
+
+	<tr valign="top">
+		<td class="cell">ERROR_INVALID_DATA</td>
+		<td class="cell">0x0000000D</td>
+		<td class="cell">Indicates that some of the data specified in the call to the driver
+			was of the wrong size.  The most common error of this problem is passing an incorrect
+			size for the command or response packet structure to the driver in a call to
+			ReadFile() or WriteFile().</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">ERROR_NOT_READY</td>
+
+		<td class="cell">0x00000015</td>
+		<td class="cell">Indicates that the target device is not ready to communicate.  This can
+			occur if the device responds with a NAK when the device driver attempts to read or
+			write the device.  This can be caused by performing two sequential writes to the device
+			without reading the response packet from the first write.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">ERROR_GEN_FAILURE</td>
+		<td class="cell">0x0000001F</td>
+		<td class="cell">Indicates that the device has most likely been detached from the system,
+			powered down, or for some other reason is not able to communicate with the host.  In
+			this case, Windows has assumed the device is no longer present or accessible.</td>
+
+	</tr>
+    </tbody></table>
+    
+    <p>If a device is disconnected either during a call to ReadFile or WriteFile, the call will
+    immediately fail with the error ERROR_GEN_FAILURE.  If the device is disconnected between
+    calls to ReadFile or WriteFile, the next call will result in an immediate failure of the
+    API call, with the error ERROR_GEN_FAILURE.</p>
+    
+    <p>If a device is opened by a user mode application but is not ready to begin communicating
+    with the application for any reason, any attempt to read or write the device will fail with
+    the return value of ERROR_NOT_READY.</p>
+
+	<p>Enumerating devices attached to the system using the native Win32® APIs requires that the
+	<a href="https://web.archive.org/web/20151128163856/http://www.microsoft.com/whdc/devtools/ddk/default.mspx">Windows Driver Developer Kit</a>
+	be installed on the development machine.  The version of the Driver Developer Kit used to develop
+	the user API and the device driver is the Windows 2003 Server Driver Developer Kit, build 3790.
+	The Driver Developer Kit contains the header files and library files for linking to for the
+	SetupDi<i>xxx</i>() APIs, used to detect devices by their device class.  When enumerating devices,
+	the device class associated with device compliant with Wavelength's USB device protocol class
+	is as follows:</p>
+
+	<table class="container" align="center">
+	<tbody><tr>
+		<td class="cell">{3A8DB48F-E27D-49C9-A7A9-90CDE2DBFC0E}</td>
+	</tr>
+	</tbody></table>
+	
+	<p>The following APIs are required to enumerate device attached to the system from the Driver
+	Developer Kit:</p>
+	
+	<table class="container" width="600" align="center">
+	<tbody><tr>
+		<th>Name</th>
+		<th>Description</th>
+	</tr>
+	
+	<tr valign="top">
+		<td class="cell">SetupDiGetClassDevs</td>
+		<td class="cell">Performs an enumeration of all devices belonging to the specified
+			device class that are attached to the system.  The flags DIGCF_DEVICEINTERFACE
+			and DIGCF_PRESENT should be specified for the <i>Flags</i> argument.  The return
+			value from this API is a handle to a device information list.  When finished using
+			the device information list, the API SetupDiDestroyDeviceInfoList should be
+			called to deallocate internal resources used during enumeration.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">SetupDiEnumDeviceInterfaces</td>
+		<td class="cell">This API allows iteration through the device information list
+			generated in a call to SetupDiGetClassDevs.  When this API is called, a pointer
+			to a SP_DEVICE_INTERFACE_DATA structure must be specified, that will receive
+			information contained in the current node in the list.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">SetupDiGetDeviceInterfaceDetail</td>
+		<td class="cell">Retrieves the device path for a given node in the device information
+			list.  This API is available in both ANSI and UNICODE versions.  This path can
+			be passed as the <i>lpFileName</i> argument in a call to CreateFile in order to
+			open the device.</td>
+	</tr>
+	<tr valign="top">
+		<td class="cell">SetupDiDestroyDeviceInfoList</td>
+		<td class="cell">Call this API to deallocate memory used internally by Windows when
+			creating the device information list with a call to SetupDiGetClassDevs.</td>
+	</tr>
+	</tbody></table>
+	
+	<p>These APIs are declared in the file setupapi.h, and the application needs to be linked
+	with the library setupapi.lib, which gets installed with the Driver Developer Kit.  As a
+	shortcut for creating a GUID object containing Wavelength's device CLSID, the Win32® API
+	<a href="https://web.archive.org/web/20151128163856/http://msdn.microsoft.com/library/default.asp?url=/library/en-us/com/html/36cc9037-480f-491f-a9bb-5aa1e707781e.asp">CLSIDFromString</a>
+	can be used to convert the above CLSID string to a GUID object.  The CLSIDFromString API is
+	exported from ole32.dll.  Include objbase.h to use this API, and link against Ole32.lib.</p>
+    
+	<h3>Command and Response Packets</h3>
+	
+	<p>When using native platform APIs to communicate with a device, the following C structure should be used when calling
+	<a href="https://web.archive.org/web/20151128163856/http://msdn.microsoft.com/library/default.asp?url=/library/en-us/fileio/fs/writefile.asp">WriteFile()</a>
+	to send a command packet to a device:</p>
+	
+	<table class="container" width="600" align="center">
+	<tbody><tr>
+		<td>
+		<code>
+		struct _WEI_COMMAND_PACKET {<br>
+		<dir>
+			<code>
+			unsigned int DevType;&nbsp;// Device type<br>
+			unsigned int Channel;&nbsp;// Channel number<br>
+			unsigned int OpType;&nbsp;&nbsp;// Operation Type<br>
+			unsigned int OpCode;&nbsp;&nbsp;// Operation Code<br>
+			char Data[17];&nbsp;// Space for data + NULL terminator<br>
+			</code>
+		</dir>
+		<code>
+		}; // sizeof(struct _WEI_COMMAND_PACKET) = 36 bytes
+		</code>
+		</code></td>
+	</tr>
+	</tbody></table>
+	
+	<p>The numeric members of this class are declared as 32-bit fields to allow for expansion of the protocol for
+	future devices.  The device driver, when it transmits the data to the device, will truncate field lengths as
+	necessary to match the proper byte alignment required for a serialized command packet.  When calling WriteFile(),
+	the lpBuffer argument should point to an instance of the above structure, and the nNumberOfBytesToWrite argument
+	should contain the value 36, or sizeof(struct _WEI_COMMAND_PACKET).</p>
+
+	<p>The DevType field indicates the type of device being accessed.  This field is used by combinational devices,
+	such as those that include a temperature controller and laser driver in the same package with a single USB interface.
+	The DevType field can be set to a value indicating which element of the product an operation is targetting, allowing
+	for the command code value set for each element of the product to overlap each other, and therefore match more
+	closely the command set implemented by other Wavelength products.  For products that only contain a single type
+	of product, this field is generally ignored.</p>
+
+	<p>The Channel field allows a specific channel to be targetting in a multichannel product.  For example, the
+	FL593FL dual channel laser driver has two separate channels which can be independently controlled.  By specifying
+	a channel number in this field, software can gain control over the operation of each channel.  A value of 0 indicates
+	that the target of an operation is the device itself, rather than a channel within the device.</p>
+
+	<p>The OpType field indicates the type of operation requested.  The possible values are 1 (TYPE_READ), 2 (TYPE_WRITE),
+	3 (TYPE_MIN) and 4 (TYPE_MAX).  The TYPE_READ OpType value indicates that the host application wishes to read the
+	current value for the parameter specified by the OpCode field, for example, to read what the setpoint currently is
+	for the device.  The TYPE_WRITE OpType value indicates that the host application wishes to set a new value for the
+	parameter specified in the OpCode field.  The TYPE_MIN and TYPE_MAX OpType values can be used by the host application
+	to determine what the minimum and maximum acceptable values are for the parameter indicated in the OpCode field.</p>
+
+	<p>The OpCode field indicates the parameter of interest for the requested operation.  Each requested operation, such
+	as accessing the setpoint, limits, monitor feedbacks, operation mode controls, status flags, etc will have a specific
+	OpCode value assigned to it.  The <a href="https://web.archive.org/web/20151128163856/http://www.teamwavelength.com/permanent/usb/docs/api/weiprot.html">Wavelength USB Device Protocol</a> defines the OpCode range
+	of 0x00 to 0x0F (inclusive) as command codes that must be supported by all devices that use the WEIUSB.SYS device
+	driver to allow for identification of devices.  OpCode values greater than or equal to 0x10 define codes specific
+	to a particular product or type of product.  For more information on these OpCode values, please refer to the
+	datasheet for the specific product of interest.</p>
+
+	<p>The Data field allows the host application to transmit up to 16 bytes of information to the device.  The contents
+	of the Data field depends on the operation requested.  For example, when setting the the setpoint for a device,
+	the data field will contain the new setpoint value in units defined by the product implementation.  For OpType
+	values of TYPE_READ, TYPE_MIN and TYPE_MAX, the contents of the Data field in the command packet are ignored.</p>
+	
+	<p>When using native platform APIs to communicate with  a device, the following C structure should be used when calling
+	<a href="https://web.archive.org/web/20151128163856/http://msdn.microsoft.com/library/default.asp?url=/library/en-us/fileio/fs/readfile.asp">ReadFile()</a>
+	to receive a response packet from a device:</p>
+	
+	<table class="container" width="600" align="center">
+	<tbody><tr>
+		<td>
+		<code>
+		struct _WEI_RESPONSE_PACKET {<br>
+		<dir>
+			<code>
+			unsigned int DevType;&nbsp;// Device Type<br>
+			unsigned int Channel;&nbsp;// Channel number<br>
+			unsigned int OpType;&nbsp;&nbsp;// Operation Type<br>
+			unsigned int OpCode;&nbsp;&nbsp;// Operation Code<br>
+			unsigned int EndCode;&nbsp;// Device's returned result from previous request<br>
+			char Data[17];&nbsp;// Space for data + NULL terminator<br>
+			</code>
+		</dir>
+		<code>
+		}; // sizeof(struct _WEI_RESPONSE_PACKET) = 40 bytes
+		</code></code></td>
+	</tr>
+	</tbody></table>
+
+	<p>Upon returning from the read operation, the _WEI_RESPONSE_PACKET structure contains a copy of the information
+	transmitted to the device when the command packet was written to the device.  The DevType, Channel, OpType and
+	OpCode will reflect exactly the content of the corresponding fields in the command packet.</p>
+
+	<p><strong>EndCode Field</strong></p>
+
+	<p>The EndCode field in the response packet is a numeric field that allows the device to specify a status or
+	acknowledgement to the host application in response to the requested operation.  The device will validate the
+	data transmitted to the device in the command packet and the operation requested of the device given to determine
+	if the data is sane, and whether the requested operation is valid within the operational context of the device.
+	If the requested operation can be completed by the device in its current context or state, the device will return
+	one of two end codes, 0 (ERR_OK) or 5 (ERR_PENDING).  If there is a problem with the data specified</p>
+	
+	<p>If the requested operation can be completed within 1ms, or a single USB frame window,
+	the device will complete the request and immediately generate a response packet that can be read by the host
+	application with an end code of ERR_OK.  This indicates that the request was valid, and was completed
+	successfully.</p>
+
+	<p>If the requested operation will take longer than a 1ms USB frame window, the device will validate the data
+	sent to the device and validate that the requested operation can be completed without error.  If the operation
+	can be completed successfully, and the data provided is valid, the device will generate a response packet
+	immediately, with an end code of ERR_PENDING, indicating that the requested operation is currently being
+	completed, but is still in progress.  If a command specifies ERR_PENDING in a response packet the device
+	will not accept any requests for further operations until the previously requested operation has completed.
+	Any attempts to send further commands to the device while a previously operation is in progress will result
+	in a response packet being generated with an end code of 6 (ERR_BUSY).</p>
+
+	<p>Note that the basic set of EndCode values that can be returned potentially by any WEIUSB device is
+	defined in the <a href="https://web.archive.org/web/20151128163856/http://www.teamwavelength.com/permanent/usb/docs/api/weiprot.html#endcode">Wavelength USB Device Protocol</a>.  Beyond this basic list of
+	end codes that can potentially be returned, each device implementation may include additional end codes
+	specific to the application of the device.  Please refer to the datasheet for the applicable product
+	for information on additional end code values and their meaning.</p>
+
+	<p><strong>Data Field</strong></p>
+
+	<p>The value of the Data field of a response packet will depend on the requested OpCode and OpType values.
+	If the requested operation had a OpType value of 1 (TYPE_READ), the data field will contain the data requested
+	of the device.  If the OpType is set to 2 (TYPE_WRITE), indicating that the host application is writing a
+	value to a parameter of the device, the response packet's Data field will contain exactly the contents of
+	the command packet's Data field.</p>
+
+	<p>The OpType values of 3 (TYPE_MIN) and 4 (TYPE_MAX) are used for detecting the capabilities of a device
+	and the range of data for various parameters.  For example, a host application could request the range of
+	the setpoint value for a laser driver by setting the OpCode field to the appropriate command code for
+	setpoint and detecting the min and max values for the setpoint by issuing a command first with an OpType
+	of TYPE_MIN and reading the generated response packet, and then issuing the same command packet but with
+	an OpType value of TYPE_MAX and then reading the generated response packet.  Values outside of this range
+	will result in the device rejecting the requested operation, with an end code value of 7 (ERR_DATA).</p>
+
+	<h3>Packet Validation</h3>
+
+	<p>The WEIUSB.SYS device driver will validate the size of the user-specified buffer for command and
+	response packets, and that the pointer supplied by the caller to a caller-allocated buffer is relatively
+	sane, for instance protecting against accessing a NULL pointer value.  In the event that a NULL pointer
+	is specified to the driver, or the user-supplied buffer is of insufficient size, the attempt to read
+	or write from or to the device will immediately fail with an HRESULT of ERROR_INVALID_DATA.</p>
+
+	<p>It should be noted that the device driver does not validate the data contained within a command
+	packet when the user application writes to a device.  Nor does the device driver indicate the validity
+	of data received from a device in a response packet when the host application reads from a device.
+	The device driver simply checks to see that a buffer is well-formed to a minimal degree, passing the
+	data for each packet directly to the device.  The device will perform validation specific to its
+	application and implementation on the contents of the command packet.  The response packet that is
+	generated will have the EndCode field set to a value indicating the validity of the request given
+	the state of the device, as well as the validity of the data given the requested operation.  Therefore
+	a host application should always retrieve the response packet for EVERY command packet sent to a device
+	and verify that the requested operation was in fact successfully completed by checking the EndCode
+	value reported by the device.</p>
+
+	<h3>Asynchronous IO</h3>
+
+	<p>The WEIUSB.SYS device driver does not currently support asynchronous IO operations.  For most devices,
+	asynchronous access to a device would be accomplished by opening the device, setting the FILE_FLAG_OVERLAPPED
+	flag to indicate overlapped (asynchronous) access is requested.  If a WEIUSB device is opened with
+	this flag set, the flag is ignored by the device driver, and all operations are still completed synchronously.</p>
+
+	<p>When accessing devices asynchronously, a host application would typically initiate the ReadFile()
+	or WriteFile() operation, specifying a pointer to an OVERLAPPED structure, whose hEvent field contains
+	a handle to a manual-reset event that is set when the IO operation completes.  The host application would
+	then check the status of the IO operation using the GetOverlappedResult() or WaitForSingleObject()/WaitForMultipleObjects()
+	Win32® APIs.  If a call to ReadFile() or WriteFile() is made to a WEIUSB device and a pointer to an OVERLAPPED structure is
+	provided, the OVERLAPPED structure is ignored by the device driver, and the IO operation will complete
+	synchronously.  Upon completion of the IO operation, the IO manager will automatically signal the event
+	specified by the hEvent field of the specified OVERLAPPED structure, thus satisfying any wait conditions
+	that may occur in the user's code following the IO request.</p>
+
+	<h3>Device Locking</h3>
+
+	<p>The WEIUSB device driver does not allow shared access to devices.  That is, only a single call to
+	CreateFile() can be used to access a device at a time.  Once a process has opened a handle to a device,
+	the device is locked for exclusive access by the process that opened the device.  The process owning
+	the handle to the device can duplicate that handle and allow other threads or processes potentially
+	access to the device instance, however no other process can open the device until all handles referencing
+	the device instance are closed.</p>
+
+	<p>As a result, since the enumeration process using any of the APIs requires that a device be opened
+	to complete the enumeration process, only devices that are available and capable of being opened are
+	returned in enumeration sets from any of the available APIs offered by Wavelength.</p>
+
+	<h3>Installation Of The Driver</h3>
+
+	<p>As mentioned previously, the WEIUSB device driver is supported on Windows 2000 and Windows XP, with
+	further testing currently in progress for compatibility issues running on Windows Vista.</p>
+
+	<p>The latest version of the WEIUSB.SYS device driver can be downloaded from the
+	<a href="https://web.archive.org/web/20151128163856/http://www.teamwavelength.com/permanent/usb/driver.html">WEIUSB Device Driver Download Page</a>.  Platform-specific installation
+	instructions are also available for <a href="https://web.archive.org/web/20151128163856/http://www.teamwavelength.com/permanent/usb/docs/api/driver-install/driver-2k.html">Windows 2000</a> and
+	<a href="https://web.archive.org/web/20151128163856/http://www.teamwavelength.com/permanent/usb/docs/api/driver-install/driver-xp.html">Windows XP</a>.  Support for Windows ME and 98 are not provided due to
+	limitations in the capabilities of the USB driver stack for those versions of Windows, as well as
+	a lack of support for these platforms by Microsoft.</p>
+
+	<h3>Code Samples</h3>
+
+	<p>There are a number of <a href="https://web.archive.org/web/20151128163856/http://www.teamwavelength.com/permanent/usb/docs/api/src/index.html">code samples</a> available for reference when
+	implementing host software that utilizes Wavelength USB devices and the WEIUSB.SYS device driver.
+	A number of APIs are also available to encapsulate the underlying Win32 API functionality in an
+	easy to use library, specific to the development platform and language used.  See the
+	<a href="https://web.archive.org/web/20151128163856/http://www.teamwavelength.com/permanent/usb/docs/api/index.html">Wavelength USB Device Reference</a> page for links to the reference documentation
+	for APIs available for the .NET 2.0 runtime library.</p>
+
+	<p>Wavelength has provided, for reference, a number of <a href="https://web.archive.org/web/20151128163856/http://www.teamwavelength.com/permanent/usb/docs/api/src/index.html#win">source examples</a>
+	if implementing a host application using Visual C++ and native Win32 APIs to access a device, primarily
+	to illustrate the underlying functionality required in implementing a host application that accesses
+	a WEIUSB device.  It is recommended to use the provided APIs when developing applications
+	that use WEIUSB devices.</p>
+
+    <h3>Contacting Technical Support</h3>
+    
+    <p>If you have any problems with custom application development, utilization of the Wavelength user API,
+    if you need to report a bug in any Wavelength software or the user API, please visit us at our
+	<a href="https://web.archive.org/web/20151128163856/http://www.teamwavelength.com/permanent/usb/support/">USB support site</a> for FAQ's, contact
+	information, and downloads.</p>
+	    
+    <br>
+    <hr size="1" width="700" color="#00aa00">
+    <div align="center"><span class="hcell">Visit our <a href="https://web.archive.org/web/20151128163856/http://www.teamwavelength.com/">website</a>
+		for updates and more information</span></div>
+		
+    </td>
+</tr>
+</tbody></table>
+
+
+
+</body></html>
+<!--
+     FILE ARCHIVED ON 16:38:56 Nov 28, 2015 AND RETRIEVED FROM THE
+     INTERNET ARCHIVE ON 19:27:25 Jun 29, 2026.
+     JAVASCRIPT APPENDED BY WAYBACK MACHINE, COPYRIGHT INTERNET ARCHIVE.
+
+     ALL OTHER CONTENT MAY ALSO BE PROTECTED BY COPYRIGHT (17 U.S.C.
+     SECTION 108(a)(3)).
+-->
+<!--
+playback timings (ms):
+  captures_list: 0.836
+  exclusion.robots: 0.094
+  exclusion.robots.policy: 0.078
+  esindex: 0.014
+  cdx.remote: 63.849
+  LoadShardBlock: 156.659 (3)
+  PetaboxLoader3.datanode: 148.971 (4)
+  PetaboxLoader3.resolve: 84.101 (2)
+  load_resource: 140.486
+  nav: 0.222 (6)
+-->

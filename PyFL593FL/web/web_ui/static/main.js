@@ -1,273 +1,289 @@
-$(document).ready(function(){
-    if (!window.console) window.console = {};
-    if (!window.console.log) window.console.log = function() {};
-    
-    $('.modal-trigger').leanModal();
-    
-    $('#REN').click(function () {
-        var new_status = $('#REN').hasClass("green") ? 0 : 1;
-        socket_updater.send('{"command": "status write enable '+new_status+'"}');
-    });
-    
-    $('.slider').noUiSlider({
-        start: [ 0 ],
-        margin: 20,
-        connect: "lower",
-        direction: "rtl",
-        orientation: "vertical",
-        behaviour: 'snap',
-        range: {
-            'min': 0,
-            'max': 250
-        },
-        format: wNumb({
-            decimals: 1,
-            postfix: 'mA'
-        })
-    });
+const POLL_INTERVAL_MS = 250;
+const MAX_MA = 250;
+const MAX_MW = 250;
+const state = {
+    socket: null,
+    pollTimer: null,
+    remoteEnabled: false,
+};
 
-//    $("#slider-format").Link('lower').to($('#input-format'));
-
-    $('.slider').on({
-        slide: function() {
-            if ($(this).hasClass("setpoint")) {
-               op_type = "setpoint";
-            } else if ($(this).hasClass("limit")){
-               op_type = "limit";
-            } else {
-                Materialize.toast("Unknown slider type", 3000);
-            }
-            var ch = $(this).hasClass("channelLD1") ? "LD1" : "LD2";
-            var value = parseFloat($(this).val())/1000.0;
-            socket_updater.send('{"command": "'+ch+' write '+op_type+' '+value.toFixed(3)+'"}');
-            $(this).addClass('user-active');
-            setTimeout(function() {
-                $(this).removeClass('user-active');
-            }, 100);
-        }
-    });
-
-    $('.prog').noUiSlider({
-        behaviour: 'none',
-    }, true);
-
-    $(".slider").noUiSlider_pips({
-        mode: 'positions',
-        values: [0, 20, 40, 60, 80, 100],
-        density: 5
-    });
-    
-    $("#commandform").submit(function() {
-        newMessage($(this));
-        return false;
-    });
-    
-    $("#commandform").keypress(function(e) {
-        if (e.which == 13) {
-            $(this).submit();
-            return false;
-        }
-    });
-    
-    socket_updater.start();
-
-    var channels = ['LD1', 'LD2'];
-    var spinner = ['setpoint', 'limit'];
-    var labels = ['imon', 'pmon'];
-    for (chidx=0; chidx < channels.length; chidx++) {
-        var channel = $(".channel"+channels[chidx]);
-        for (spinidx=0; spinidx < spinner.length; spinidx++) {
-            channel.find('.slider.'+spinner[spinidx]).Link('lower').to(channel.find(".spinner."+spinner[spinidx]), null, wNumb({
-                decimals: 0
-            }));
-        }
-        for (lblidx=0; lblidx < labels.length; lblidx++) {
-            channel.find('.prog.'+labels[lblidx]).Link('lower').to(channel.find(".label."+labels[lblidx]), null, wNumb({
-                decimals: 1,
-                postfix: " mA"
-            }));
-        }
-    }
-});
-
-function newMessage(form) {
-    var message = form.formToDict();
-    var stringified = JSON.stringify(message);
-    socket_updater.send(stringified);
-    $('#command').val("").select();
+function wsUrl() {
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    return `${protocol}//${window.location.host}/chatsocket`;
 }
 
-jQuery.fn.formToDict = function() {
-    var fields = this.serializeArray();
-    var json = {}
-    for (var i = 0; i < fields.length; i++) {
-        json[fields[i].name] = fields[i].value;
+function requestId() {
+    if (window.crypto && window.crypto.randomUUID) {
+        return window.crypto.randomUUID();
     }
-    if (json.next) delete json.next;
-    return json;
-};
+    return `req-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
 
-var socket_updater = {
-    socket: null,
-    alarms: ["#OUT", "#XEN", "#LEN", "#REN"],
-    url: "ws://" + location.host + "/chatsocket",
-    iv: null,
+function appendLog(line) {
+    const out = document.getElementById("event-log");
+    const now = new Date().toLocaleTimeString();
+    out.textContent = `[${now}] ${line}\n` + out.textContent;
+}
 
-    start: function() {
-        socket_updater.socket = new WebSocket(this.url);
+function setConnectionState(kind, text) {
+    const node = document.getElementById("conn-state");
+    node.className = `pill ${kind}`;
+    node.textContent = text;
+}
 
-        socket_updater.socket.onclose = function() {
-        window.clearInterval(socket_updater.iv)
-            Materialize.toast("Connection failed", 3000);
-            socket_updater.toggleConnectionState(false);
-            setTimeout(function() {
-                socket_updater.start();
-            }, 1000);
-        };
+function sendCommand(command) {
+    if (!state.socket || state.socket.readyState !== WebSocket.OPEN) {
+        appendLog(`not sent (offline): ${command}`);
+        return;
+    }
+    const payload = {
+        type: "command",
+        id: requestId(),
+        payload: {
+            command: command,
+        },
+    };
+    state.socket.send(JSON.stringify(payload));
+}
 
-        socket_updater.socket.onopen = function() {
-            socket_updater.iv = setInterval(onTimerTick, 50); // 20Hz update rate ought to be enough for starters
-            //console.log(socket_updater.socket);
-            Materialize.toast("Connection established", 3000);
-            socket_updater.toggleConnectionState(true);
-        };
+function setFlag(name, isOn) {
+    const el = document.getElementById(`flag-${name}`);
+    if (!el) {
+        return;
+    }
+    el.classList.remove("on", "off");
+    el.classList.add(isOn ? "on" : "off");
+}
 
-        socket_updater.socket.onmessage = function(event) {
-            socket_updater.parseMessage(JSON.parse(event.data));
-        };
+function setMeasurement(channel, field, value) {
+    const el = document.getElementById(`ch${channel}-${field}`);
+    if (el) {
+        el.textContent = value;
+    }
+}
 
-        socket_updater.socket.onerror = function(e) {
-            console.log(e);
-        };
+function clampPercent(value, maxValue) {
+    const numeric = Number(value);
+    if (Number.isNaN(numeric) || maxValue <= 0) {
+        return 0;
+    }
+    return Math.max(0, Math.min(100, (numeric / maxValue) * 100));
+}
 
-    },
+function setLiveValue(channel, field, text) {
+    const el = document.getElementById(`ch${channel}-${field}-live`);
+    if (el) {
+        el.textContent = text;
+    }
+}
 
-    parseMessage: function(message) {
-        var response = message.response;
-        if (response.end_code) {
-            console.log(response);
-            Materialize.toast("ERROR: " + response.end_code, 3000);
-        }
-        // Check op_type
-        // If write, do nothing and wait for update
-        if (response.op_type == 0x02) return;
+function setMeter(channel, field, value, maxValue) {
+    const bar = document.getElementById(`ch${channel}-${field}-bar`);
+    if (bar) {
+        bar.style.width = `${clampPercent(value, maxValue).toFixed(1)}%`;
+    }
+}
 
-        // If read, update the corresponding element. Not elegant, but straight forward.
-        switch(response.op_code) {
-            case 0x00: // Model -> Device
-                break;
-            case 0x01: // Serial -> Device
-                break;
-            case 0x02: // firmware version -> Device
-                break;
-            case 0x03: // device type -> Device
-                break;
-            case 0x04: // channel count -> Device, main control tab
-                break;
-            case 0x05: // identify -> UNUSED
-                break;
-            case 0x0C: // save -> UNUSED
-                break;
-            case 0x0D: // recall -> UNUSED
-                break;
-            case 0x0E: // password -> UNUSED
-                break;
-            case 0x0F: // revert -> UNUSED
-                break;
-            case 0x10: // alarms -> Buttons side panel
-                flags = response.data.trim();
-                for (var idx=0; idx < socket_updater.alarms.length; idx++) {
-                    toggleBtn(socket_updater.alarms[idx], response.data[idx] == "1");
-                }
-                break;
-            case 0x11: // setpoint -> LD1/LD2
-                updateSlider($(".channelLD"+response.channel).find('.slider.setpoint'), parseFloat(response.data)*1000);
-                break;
-            case 0x12: // limit -> LD1/LD2
-                updateSlider($(".channelLD"+response.channel).find('.slider.limit'), parseFloat(response.data)*1000);
-                break;
-            case 0x13: // mode -> LD1/LD2, CC or CP
-                break;
-            case 0x14: // track -> main control tab channel count, LD1 slider range
-                break;
-            case 0x15: // imon, LD1/LD2
-                updateSlider($(".channelLD"+response.channel).find('.slider.imon'), parseFloat(response.data)*1000);
-                break;
-            case 0x16: // pmon, LD1/LD2
-                updateSlider($(".channelLD"+response.channel).find('.slider.pmon'), parseFloat(response.data)*1000);
-                break;
-            case 0x17: // enable, LD1/LD2
-                break;
-            case 0x19: // feedback diode resistor -> UNUSED
-                break;
-            case 0xE2: // iscale -> UNUSED
-                break;
-            default:
-                Materialize.toast("Unknown op_code: "+response.op_code, 3000);
-        }
-    },
-
-    send: function(msg) {
-        if (socket_updater.socket.readyState) socket_updater.socket.send(msg);
-    },
-
-    toggleConnectionState: function (state) {
-        // if the socket is not alive, disable all the things!
-        if (state) {
-            $("#REN").removeClass("disabled");
-            for (var idx=0; idx < this.alarms.length; idx++) {
-                $(socket_updater.alarms[idx]).removeClass("grey");
-            }
-
-        } else {
-            $("#REN").addClass("disabled");
-            for (var idx=0; idx < socket_updater.alarms.length; idx++) {
-                $(socket_updater.alarms[idx]).addClass("grey");
-            }
+function maybeUpdateSlider(channel, field, value) {
+    const slider = document.getElementById(`ch${channel}-${field}-slider`);
+    const spin = document.getElementById(`ch${channel}-${field}-spin`);
+    if (!slider) {
+        return;
+    }
+    const sliderFocused = document.activeElement === slider;
+    const spinFocused = spin && document.activeElement === spin;
+    if (!sliderFocused && !spinFocused) {
+        slider.value = String(value);
+        if (spin) {
+            spin.value = String(value);
         }
     }
-};
+}
 
-function updateSlider(slider, value) {
-    if (slider.hasClass("user-active")) return;
-    if (parseFloat(slider.val()) != value) {
-        slider.val(value);
+function parseAlarmFlags(flagData) {
+    const raw = String(flagData || "").padEnd(4, "0");
+    const flags = {
+        out: raw[0] === "1",
+        xen: raw[1] === "1",
+        len: raw[2] === "1",
+        ren: raw[3] === "1",
+    };
+    state.remoteEnabled = flags.ren;
+    setFlag("out", flags.out);
+    setFlag("xen", flags.xen);
+    setFlag("len", flags.len);
+    setFlag("ren", flags.ren);
+}
+
+function applyPacket(packet) {
+    if (!packet) {
+        return;
     }
-};
+    const opCode = Number(packet.op_code);
+    const channel = Number(packet.channel);
+    const data = packet.data;
 
-function onTimerTick() {
-    var status = ["alarm"];
-    var ld = ["setpoint", "limit", "imon", "pmon"];
-    for (var idx = 0; idx < status.length; idx++) {
-        socket_updater.send('{"command": "status read '+status[idx]+'"}');
+    switch (opCode) {
+        case 0x10:
+            parseAlarmFlags(data);
+            break;
+        case 0x11:
+            setMeasurement(channel, "setpoint", `${Number(data).toFixed(1)} mA`);
+            setLiveValue(channel, "setpoint", `${Number(data).toFixed(1)} mA`);
+            maybeUpdateSlider(channel, "setpoint", Number(data).toFixed(1));
+            break;
+        case 0x12:
+            setMeasurement(channel, "limit", `${Number(data).toFixed(1)} mA`);
+            setLiveValue(channel, "limit", `${Number(data).toFixed(1)} mA`);
+            maybeUpdateSlider(channel, "limit", Number(data).toFixed(1));
+            break;
+        case 0x15:
+            setMeasurement(channel, "imon", `${Number(data).toFixed(1)} mA`);
+            setLiveValue(channel, "imon", `${Number(data).toFixed(1)} mA`);
+            setMeter(channel, "imon", Number(data), MAX_MA);
+            break;
+        case 0x16:
+            setMeasurement(channel, "pmon", `${Number(data).toFixed(1)} mW`);
+            setLiveValue(channel, "pmon", `${Number(data).toFixed(1)} mW`);
+            setMeter(channel, "pmon", Number(data), MAX_MW);
+            break;
+        default:
+            break;
+    }
+}
+
+function handleMessage(event) {
+    try {
+        const message = JSON.parse(event.data);
+        if (message.type !== "response") {
+            return;
         }
 
-    for (var ch = 1; ch <= 2; ch++) {
-        for (var idx = 0; idx < ld.length; idx++) {
-            socket_updater.send('{"command": "LD'+ch+' read '+ld[idx]+'"}');
+        if (!message.ok) {
+            const text = message.error ? message.error.message : "unknown error";
+            appendLog(`error: ${text}`);
+            return;
         }
+
+        const packet = message.payload || message.response;
+        if (packet) {
+            applyPacket(packet);
+            appendLog(`${packet.channel} ${packet.op_type} ${packet.op_code} ${packet.data}`);
+        }
+    } catch (error) {
+        appendLog(`message parse failure: ${error}`);
     }
+}
 
-};
+function pollDevice() {
+    sendCommand("STATUS READ ALARM");
+    for (let channel = 1; channel <= 2; channel += 1) {
+        sendCommand(`LD${channel} READ SETPOINT`);
+        sendCommand(`LD${channel} READ LIMIT`);
+        sendCommand(`LD${channel} READ IMON`);
+        sendCommand(`LD${channel} READ PMON`);
+    }
+}
 
-function toggleEnable (element) {
-	$(element).toggleClass("red");
-	$(element).children().toggleClass('mdi-content-clear');
-	$(element).toggleClass("green");
-	$(element).children().toggleClass('mdi-action-done');
-};
+function connectSocket() {
+    state.socket = new WebSocket(wsUrl());
 
-function toggleBtn (element, state) {
-	if (state) {
-        $(element).addClass("green");
-        $(element).children().addClass('mdi-action-done');
-        $(element).removeClass("red");
-        $(element).children().removeClass('mdi-content-clear');
-	} else {
-        $(element).removeClass("green");
-        $(element).children().removeClass('mdi-action-done');
-        $(element).addClass("red");
-        $(element).children().addClass('mdi-content-clear');
-	}
+    state.socket.onopen = () => {
+        setConnectionState("ok", "connected");
+        appendLog("websocket connected");
+        if (state.pollTimer) {
+            window.clearInterval(state.pollTimer);
+        }
+        pollDevice();
+        state.pollTimer = window.setInterval(pollDevice, POLL_INTERVAL_MS);
+    };
 
-};
+    state.socket.onmessage = handleMessage;
+
+    state.socket.onclose = () => {
+        setConnectionState("bad", "disconnected");
+        appendLog("websocket disconnected, retrying");
+        if (state.pollTimer) {
+            window.clearInterval(state.pollTimer);
+            state.pollTimer = null;
+        }
+        window.setTimeout(connectSocket, 1000);
+    };
+
+    state.socket.onerror = (error) => {
+        appendLog(`socket error: ${error}`);
+    };
+}
+
+function writeValue(channel, kind) {
+    const slider = document.getElementById(`ch${channel}-${kind}-slider`);
+    const spin = document.getElementById(`ch${channel}-${kind}-spin`);
+    const value = Number(spin ? spin.value : slider.value);
+    if (Number.isNaN(value) || value < 0) {
+        appendLog(`invalid ${kind} value for channel ${channel}`);
+        return;
+    }
+    sendCommand(`LD${channel} WRITE ${kind.toUpperCase()} ${value.toFixed(3)}`);
+}
+
+function wireSliders() {
+    for (let channel = 1; channel <= 2; channel += 1) {
+        ["setpoint", "limit"].forEach((field) => {
+            const slider = document.getElementById(`ch${channel}-${field}-slider`);
+            const spin = document.getElementById(`ch${channel}-${field}-spin`);
+
+            const updateLive = (v) => {
+                const val = Number(v).toFixed(0);
+                setLiveValue(channel, field, `${val} mA`);
+            };
+
+            slider.addEventListener("input", () => {
+                spin.value = slider.value;
+                updateLive(slider.value);
+            });
+
+            spin.addEventListener("input", () => {
+                const v = Math.max(0, Math.min(250, Number(spin.value) || 0));
+                slider.value = String(v);
+                updateLive(v);
+            });
+
+            updateLive(slider.value);
+        });
+    }
+}
+
+function wireUi() {
+    document.getElementById("ren-toggle").addEventListener("click", () => {
+        const value = state.remoteEnabled ? "0" : "1";
+        sendCommand(`STATUS WRITE ENABLE ${value}`);
+    });
+
+    document.querySelectorAll("button[data-action]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const kind = btn.dataset.action;
+            const channel = Number(btn.dataset.channel);
+            writeValue(channel, kind);
+        });
+    });
+
+    wireSliders();
+
+    const commandForm = document.getElementById("command-form");
+    const commandInput = document.getElementById("command-input");
+    commandForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const command = commandInput.value.trim();
+        if (!command) {
+            return;
+        }
+        sendCommand(command);
+        commandInput.value = "";
+    });
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+    wireUi();
+    setConnectionState("warning", "connecting");
+    connectSocket();
+});

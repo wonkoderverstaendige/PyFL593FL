@@ -7,17 +7,23 @@ Created on 08 Apr 2014 2:14 PM
 """
 
 import sys
-if sys.hexversion > 0x03000000:
-    raise EnvironmentError('Python 3 not supported.')
 import argparse
 import logging
 from PyQt4 import QtGui, QtCore
-from ui import MainWindowUi
-from ui.StatusWidget import StatusWidget
-from ui.ChannelWidget import ChannelWidget
-from core.fl593fl import FL593FL
-from core.constants import LOG_LVL_VERBOSE
-from core import Devices
+try:
+    from .ui import MainWindowUi
+    from .ui.StatusWidget import StatusWidget
+    from .ui.ChannelWidget import ChannelWidget
+    from .core.fl593fl import FL593FL
+    from .core.constants import LOG_LVL_VERBOSE
+    from .core import Devices
+except ImportError:  # pragma: no cover - script execution fallback
+    from ui import MainWindowUi
+    from ui.StatusWidget import StatusWidget
+    from ui.ChannelWidget import ChannelWidget
+    from core.fl593fl import FL593FL
+    from core.constants import LOG_LVL_VERBOSE
+    from core import Devices
 
 __version__ = '0.2'
 LOG_LEVEL = logging.INFO
