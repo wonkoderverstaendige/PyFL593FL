@@ -26,6 +26,10 @@ For CLI bring-up:
 
   uv run fl593fl-cli --dummy
 
+To use real hardware, make sure a libusb backend is installed and available.
+On Windows, `uv sync` now pulls in `libusb-package` automatically.
+If you just want to test the software stack without hardware, keep using `--dummy`.
+
 For web REPL variant:
 
   uv run fl593fl-web-repl --dummy --port 8889

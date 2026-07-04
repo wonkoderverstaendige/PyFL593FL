@@ -24,6 +24,16 @@ except ImportError:
     usb = None
 
 try:
+    from usb.backend import libusb1
+except Exception:  # pragma: no cover - import path differs by pyusb version
+    libusb1 = None
+
+try:
+    import libusb_package
+except ImportError:
+    libusb_package = None
+
+try:
     import zmq
 except ImportError:
     zmq = None
@@ -65,17 +75,44 @@ class Device(object):
         pass
 
 
+def _get_usb_backend():
+    """Return a usable PyUSB backend or raise a helpful error.
+
+    On Windows this usually comes from the bundled libusb-package wheel.
+    """
+    if usb is None:
+        raise ImportError('PyUSB not found. See README.md for instructions.')
+
+    backend = None
+    if libusb_package is not None:
+        try:
+            backend = libusb_package.get_libusb1_backend()
+        except Exception:
+            backend = None
+
+    if backend is None and libusb1 is not None:
+        try:
+            backend = libusb1.get_backend(find_library=libusb_package.find_library if libusb_package else None)
+        except Exception:
+            backend = None
+
+    if backend is None:
+        raise usb.core.NoBackendError(
+            'No PyUSB backend available. Install libusb-package (uv sync) or configure a libusb DLL.'
+        )
+
+    return backend
+
+
 class USB(Device):
     def __init__(self, config=1, vendor_id=VENDOR_ID, product_id=PRODUCT_ID):
         super(USB, self).__init__()
 
-        # PyUSB must be available for this device interface
-        if usb is None:
-            raise ImportError('PyUSB not found. See README.md for instructions.')
+        backend = _get_usb_backend()
 
         try:
             self.log.debug('Trying to attach USB device {0:x}:{1:x}'.format(vendor_id, product_id))
-            device = usb.core.find(idVendor=vendor_id, idProduct=product_id)
+            device = usb.core.find(backend=backend, idVendor=vendor_id, idProduct=product_id)
         except usb.core.USBError as error:
             raise error
 
